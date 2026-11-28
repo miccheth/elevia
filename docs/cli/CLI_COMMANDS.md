@@ -28,7 +28,13 @@ Choose `--name` for a name and `--id` for a numeric ID when identifying tags, br
 
 A **tag** is a named concept. A **branch** is a tag's position in a tree, and a **path** identifies that position with tag names separated by dots, such as `Work.Ferrari`. The same tag can appear in different branches.
 
-Modifying commands proceed without a preview or confirmation. The system checks references and business rules before applying changes in a transaction. If validation fails or an error occurs, none of the changes are applied. There is no `--force` option.
+Tag names, namespace names, and attribute keys cannot contain `.`, `"`, `\`,
+or `*`; spaces are allowed. A dot always separates components, and empty
+components are invalid. Attribute references contain a key or a namespace and
+a key, not more. These restrictions do not apply to object names, file paths,
+descriptions, or attribute values. See [Business Rules](../core/BUSINESS_RULES.md#tag-and-attribute-names).
+
+Modifying commands proceed without a preview or confirmation, except `reset`. The system checks references and business rules before applying changes in a transaction. If validation fails or an error occurs, none of the changes are applied.
 
 The Desktop interface provides a preview and confirmation for structural changes; the CLI does not. See [Business Rules](../core/BUSINESS_RULES.md).
 
@@ -64,13 +70,18 @@ elevia path move (--name "<path>" | --id <branch-id>) (--to-name "<path>" | --to
 elevia path delete (--name "<path>" | --id <branch-id>)
 ```
 
-For `path add`, provide a dotted path with `--name` or repeat `--tag-id` for each tag ID, from parent to child. `--create-tags` permits missing tags to be created. For `path move` and `path delete`, a number identifies a **branch**, not a tag.
+For `path add`, provide a dotted path with `--name` or repeat `--tag-id` for each tag ID, from parent to child. The command reuses existing branches and creates missing branches in order, including intermediate branches. For example, `Work.Ferrari` places `Ferrari` under the root `Work` branch.
+
+With `--name`, `--create-tags` also creates missing tag concepts, each with its root branch. Without it, a missing tag causes an error. IDs must always refer to existing tags; `--create-tags` cannot create a tag from an unknown ID. Existing branches are reused; an existing complete path remains unchanged. A conflict or validation error leaves all tags and branches unchanged: the command is atomic.
+
+For `path move` and `path delete`, a number identifies a **branch**, not a tag.
 
 An existing tag can appear in different branches, but only once under the same parent. Adding a branch does not copy children or assignments from another branch of the same tag.
 
 ```bash
 elevia paths
 elevia path add --name "Work.Ferrari"
+elevia path add --name "Mario Senior.Ufficio" --create-tags
 elevia path add --tag-id 1 --tag-id 2
 elevia path add --name "Work.Ferrari.Contracts" --create-tags
 elevia path move --name "Work.Ferrari" --to-name "Interests"
@@ -174,13 +185,13 @@ elevia namespace delete --id 1
 
 ```text
 elevia attr definitions [--namespace-name "<name>" | --namespace-id <id>]
-elevia attr define --name "<attribute>" --type <type> [--value-type <primitive-type> --values '<json-array>']
+elevia attr define --name "<attribute>" --type <type> [--value-type <primitive-type>] [--values '<json-array>']
 elevia attr delete (--name "<attribute>" | --id <id>)
 ```
 
 Filter definitions by namespace name or ID. A namespace is optional: an attribute can belong to a namespace, as in `photo.year`, or have no namespace, as in `color`. In both cases, define the attribute in the controlled vocabulary before assigning a value. A namespace must exist before defining an attribute inside it.
 
-The primitive types are `TEXT`, `NUMBER`, `DATE`, and `BOOLEAN`. An `ENUM` requires `--value-type` to declare one of these primitive types and `--values` to provide a non-empty JSON array. Every value must match that type; mixed types are not allowed. Dates are strings in `YYYY-MM-DD` format, numbers are JSON numbers, and Boolean values are `true` or `false`. Other attribute types do not use `--value-type` or `--values`. Enclose the JSON array in single quotes so the shell preserves the double quotes inside it.
+The primitive types are `TEXT`, `NUMBER`, `DATE`, and `BOOLEAN`. An `ENUM` requires `--value-type` to declare one of these primitive types and `--values` to provide a non-empty JSON array of allowed values. A `LIST` requires `--value-type` to declare its element type, but does not accept `--values`. Lists of enums or lists are not supported. Primitive attributes use neither option. Dates are strings in `YYYY-MM-DD` format, numbers are JSON numbers, and Boolean values are `true` or `false`. Enclose JSON arrays in single quotes so the shell preserves the double quotes inside them.
 
 ```bash
 elevia attr definitions
@@ -198,6 +209,7 @@ elevia attr define --name "review.date" --type ENUM --value-type DATE --values '
 elevia attr define --name "published" --type ENUM --value-type BOOLEAN --values '[true,false]'
 elevia attr define --name "color" --type TEXT
 elevia attr define --name "price" --type NUMBER
+elevia attr define --name "authors" --type LIST --value-type TEXT
 elevia attr delete --name "photo.year"
 elevia attr delete --id 10
 ```
@@ -213,7 +225,11 @@ elevia object attr unset --id <object-id> (--attr-name "<attribute>" | --attr-id
 elevia object attr show --id <object-id>
 ```
 
-Define attributes in the controlled vocabulary before using them in these CLI commands. Before setting a namespaced attribute, assign the entire namespace to the object. An applicable attribute defaults to `NULL` until a value is supplied. Use `--null` to set it to `NULL` explicitly, or use `unset` to restore that state. The text value `"NULL"` remains text: shell quotes alone cannot distinguish it from an unquoted argument. Non-null values must match the attribute type; an `ENUM` value must be in its allowed list, with the same type. For example, numeric `1` and text `"1"` are different values. An object has at most one value per attribute. Attributes belong to the object, independently of its branch assignments.
+Define attributes in the controlled vocabulary before using them in these CLI commands. Before setting a namespaced attribute, assign the entire namespace to the object. An applicable attribute defaults to `NULL` until a value is supplied. Use `--null` to set it to `NULL` explicitly, or use `unset` to restore that state. The text value `"NULL"` remains text: shell quotes alone cannot distinguish it from an unquoted argument. Non-null values must match the attribute type; an `ENUM` value must be in its allowed list, with the same type. For example, numeric `1` and text `"1"` are different values. An object has one value per attribute; a `LIST` value contains multiple elements. Attributes belong to the object, independently of its branch assignments.
+
+Set a `LIST` using a JSON array; `set` replaces the entire list. All elements
+must match its declared type. Empty lists and repeated elements are allowed;
+order is preserved and elements cannot be `null`. `[]` is distinct from `--null`.
 
 For an attribute without a namespace, define it and then set its value:
 
@@ -244,6 +260,7 @@ elevia object attr set --id 1 --attr-name "rating" 1
 elevia object attr set --id 1 --attr-name "work.remote" true
 elevia object attr set --id 1 --attr-name "color" "red"
 elevia object attr set --id 1 --attr-name "price" 1500.50
+elevia object attr set --id 1 --attr-name "authors" '["Mario","Lucia"]'
 elevia object attr set --id 1 --attr-name "photo.year" --null
 elevia object attr unset --id 1 --attr-name "photo.year"
 elevia object attr unset --id 1 --attr-id 10
@@ -256,26 +273,28 @@ elevia object attr show --id 1
 elevia find <expression>
 ```
 
-Wrap the whole expression in single quotes so the shell does not interpret characters such as `>` and `<` as redirections. Inside the expression, use double quotes for names and for text, text-enum, and date values. Query names use the query syntax rather than `--name` or `--id` options.
+Wrap the whole expression in single quotes so the shell does not interpret characters such as `>` and `<` as redirections. Inside the expression, use double quotes around an entire name or path when needed and around text, text-enum, and date values. A dot separates components even inside quotes. Query names use the query syntax rather than `--name` or `--id` options.
 
 ```bash
 elevia find 'tag:"Ferrari"'
-elevia find 'tag:"Work"."Ferrari"."Contracts"'
+elevia find 'tag:"Work.Ferrari.Contracts"'
+elevia find 'tag:"Mario Senior.Ufficio"'
 elevia find 'tag:"Coop Receipts"'
 elevia find 'tag:*'
 elevia find '(tag:"Ferrari") AND (tag:"Photos")'
 elevia find '(tag:"Ferrari") OR (tag:"Interests")'
 elevia find '(tag:"Ferrari") AND NOT (tag:"Photos")'
-elevia find '"photo"."year" = 2025'
-elevia find '"work"."status" = "approved"'
+elevia find '"photo.year" = 2025'
+elevia find '"work.status" = "approved"'
 elevia find '"rating" = 1'
 elevia find '"price" > 500'
-elevia find '"work"."deadline" < "2025-12-31"'
-elevia find '(tag:"Ferrari") AND ("photo"."year" = 2025)'
-elevia find '("photo"."year" >= 2020) AND ("photo"."year" <= 2025)'
+elevia find '"authors" = "Mario"'
+elevia find '"work.deadline" < "2025-12-31"'
+elevia find '(tag:"Ferrari") AND ("photo.year" = 2025)'
+elevia find '("photo.year" >= 2020) AND ("photo.year" <= 2025)'
 ```
 
-`tag:*` includes objects in `Untagged`. Tag searches include matching branches and their descendants. Use `=`, `!=`, `>`, `<`, `>=`, or `<=` for attribute comparisons; ordering comparisons apply only to `NUMBER` and `DATE`. Dates use `YYYY-MM-DD`; Boolean values are `true` or `false`. Search is read-only. See [Query](../core/QUERY.md) for the grammar and matching rules.
+`tag:*` includes objects in `Untagged`. Tag searches include matching branches and their descendants. Use `=`, `!=`, `>`, `<`, `>=`, or `<=` for attribute comparisons; ordering comparisons apply only to scalar `NUMBER` and `DATE`. For a `LIST`, `=` matches any element and `!=` matches when no element equals the value. Dates use `YYYY-MM-DD`; Boolean values are `true` or `false`. Search is read-only. See [Query](../core/QUERY.md) for the grammar and matching rules.
 
 Search rules:
 
@@ -297,7 +316,14 @@ Search rules:
 ## Reset
 
 ```bash
-elevia reset
+elevia reset [--force]
 ```
 
-Reset proceeds without preview or confirmation, subject to validation and transaction checks.
+Reset deletes user data from the current Elevia database. It asks for confirmation;
+`--force` skips confirmation. Without confirmation or `--force`, no changes are
+made, including in non-interactive use.
+
+Original files, external configuration, and the database schema remain unchanged.
+The system `Untagged` tag and root branch are preserved or restored. Reset is
+atomic, cannot be undone, and creates no backup. `--force` does not bypass
+validation or transaction checks.

@@ -20,20 +20,37 @@ atom = "(" , query , ")" | condition ;
 condition = tag_condition | attr_condition ;
 
 tag_condition = "tag:" , tag_value ;
-tag_value = "*" | name , { "." , name } ;
+tag_value = "*" | tag_path | '"' , tag_path , '"' ;
+tag_path = component , { "." , component } ;
 
 attr_condition = attr_path , operator , value ;
-attr_path = [ name , "." ] , name ;
+attr_path = attribute_name | '"' , attribute_name , '"' ;
+attribute_name = component , [ "." , component ] ;
 operator = "=" | "!=" | ">" | "<" | ">=" | "<=" ;
 
 value = string | number | date | boolean ;
 
-name = word | '"' , text , '"' ;
+component = name_character , { name_character } ;
 string = '"' , text , '"' ;
 number = [ "-" ] , digit , { digit } , [ "." , digit , { digit } ] ;
 date = '"' , YYYY-MM-DD , '"' ;
 boolean = "true" | "false" ;
 ```
+
+Tag names, namespace names, and attribute keys cannot contain `.`, `"`, `\`,
+or `*`; each component must be non-empty. A dot always separates components,
+including inside quotes. Quote the entire path when a component contains
+spaces or other query syntax characters. Unquoted paths are limited to
+components made of letters, digits, and underscores. Quoting components
+separately, as in `"Work"."Ferrari"`, is invalid. `tag:*` is the only
+wildcard; `tag:"*"` is not a tag name. An attribute path contains at most a
+namespace and a key. For the model rules, see [Business Rules](BUSINESS_RULES.md#tag-and-attribute-names).
+
+For example, `tag:"Mario Senior.Ufficio"` identifies the consecutive names
+`Mario Senior` and `Ufficio`, and `"photo.year" = 2025` refers to `year` in
+the `photo` namespace. `tag:"Work..Ferrari"`, `tag:".Work"`,
+`tag:"Work."`, and `"a.b.c" = 1` are invalid. These naming restrictions do
+not constrain text values or file paths.
 
 ## Attribute Value Types
 
@@ -47,6 +64,7 @@ the supplied value.
 | `DATE` | Quoted date in `YYYY-MM-DD` format | `work.deadline < "2025-12-31"` |
 | `BOOLEAN` | `true` or `false` | `published = true` |
 | `ENUM` | A value matching its declared primitive type and a value in `allowed_values` | `work.status = "approved"` or `rating = 1` |
+| `LIST` | A scalar matching its declared element type | `authors = "Mario"` |
 
 An enum declares one primitive type: `TEXT`, `NUMBER`, `DATE`, or `BOOLEAN`.
 All its values use that type. Text and dates are quoted, numbers are unquoted,
@@ -54,12 +72,20 @@ and Boolean values are `true` or `false`. A numeric enum value is not
 interchangeable with a quoted string containing the same digits.
 Enum comparisons support `=` and `!=`, not ordering operators.
 
+For a present list, `=` matches when at least one element equals the query
+value; `!=` matches when none do. Thus an empty list matches `!=` but not `=`.
+The value must match the list's declared element type. Ordering operators are
+not supported for lists, even when their elements are numbers or dates.
+Missing list attributes follow the same missing-value semantics as other
+attributes; an empty list is not missing. Conditions on the same list are
+evaluated independently and may match different elements.
+
 The attribute type distinguishes a date from a text value: both are
 written in quotes. A value incompatible with the attribute type produces
 an explicit error.
 
 The operators `>` , `<`, `>=`, and `<=` are allowed only for `NUMBER`
-and `DATE`. Equality and inequality use `=` and `!=`.
+and `DATE` scalar attributes. Equality and inequality use `=` and `!=`.
 
 ## Style
 

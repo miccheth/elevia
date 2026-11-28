@@ -2,6 +2,16 @@
 
 The rules below describe the model and intended file-reading behavior.
 
+## Tag and Attribute Names
+
+Tag names, namespace names, and attribute keys must be non-empty and cannot
+contain `.`, `"`, `\`, or `*`. Spaces are allowed. These restrictions apply
+to creation, renaming, and selection through every interface. A dot separates
+path components; it is never part of an individual name. Paths with empty
+components are invalid. An attribute reference contains either one key or one
+namespace and one key. These restrictions do not apply to object names, file
+paths, descriptions, or attribute values.
+
 ## File Import and Reading Rules
 
 - Import registers a reference to the original external file. Elevia does not create a managed copy, move the file, or modify it.
@@ -67,6 +77,7 @@ The rules below describe the model and intended file-reading behavior.
 - **R53:** Each key can appear at most once within a namespace, or once among definitions without a namespace.
 - **R54:** The `ENUM` type requires an explicit primitive value type (`TEXT`, `NUMBER`, `DATE`, or `BOOLEAN`) and a non-empty JSON array of allowed values. Every value must match the declared type; mixed types are not allowed. Dates use `YYYY-MM-DD` strings.
 - **R55:** The `TEXT`, `NUMBER`, `DATE`, and `BOOLEAN` types do not use an enum value type or `allowed_values`; both must be NULL.
+- A `LIST` definition declares one element type: `TEXT`, `NUMBER`, `DATE`, or `BOOLEAN`. Elements must all match that type. Lists of `ENUM` or `LIST`, including nested lists, are not supported. A `LIST` does not use an enum value type or `allowed_values`.
 - **R56:** Deleting a definition deletes the values on Objects that use it (CASCADE).
 - **R57:** Changing a definition's type does not convert existing values; handling them is the user's responsibility.
 
@@ -75,9 +86,10 @@ The rules below describe the model and intended file-reading behavior.
 - **R58:** Attributes can be **namespaced** (grouped in a reusable template) or **free** (without a namespace). Both have a definition in the controlled vocabulary.
 - **R59:** Every attribute definition must exist before assignment, whether or not it belongs to a namespace. A namespace must exist before an attribute is defined within it and must be assigned to the Object as a whole before any of its values can be set.
 - **R60:** An attribute's type is specified in its definition, not inferred when a value is first assigned. Creating an Object or assigning a value does not create an attribute definition or namespace.
-- **R61:** An Object can have only one value per key, with or without a namespace: `UNIQUE (object_id, namespace, key)`.
+- **R61:** An Object has at most one stored value per attribute, with or without a namespace: `UNIQUE (object_id, namespace, key)`. A `LIST` value contains zero or more elements of its declared type; other types hold a single value.
 - **R62:** An applicable attribute defaults to NULL when no value is assigned; NULL may also be assigned explicitly. Unsetting a value restores NULL. Non-NULL values are validated against their definition's type when assigned.
 - **R63:** For `ENUM` attributes, a non-NULL value must match the declared primitive value type and be one of the defined `allowed_values`. NULL is permitted independently of that list. A number and a string containing the same digits are distinct.
+- A `LIST` may be empty, may contain repeated values, and preserves element order. Elements cannot be NULL. An empty list is distinct from a NULL attribute.
 - **R64:** Deleting an Object deletes all its attributes (CASCADE).
 - **R65:** Attributes are independent of Tags and Branches. They can be used in global queries or queries limited to a branch.
 
@@ -89,7 +101,8 @@ The rules below describe the model and intended file-reading behavior.
 - **R69:** Tag name comparisons are case insensitive (R8).
 - **R70:** `tag:*` matches all registered Objects, including those assigned to `Untagged`.
 - **R71:** Attribute key comparisons are case insensitive.
-- **R72:** The operators `>`, `<`, `>=`, and `<=` are allowed only for `NUMBER` or `DATE` attributes. They produce an error for other types.
+- **R72:** The operators `>`, `<`, `>=`, and `<=` are allowed only for scalar `NUMBER` or `DATE` attributes. They produce an error for other types, including `LIST`.
+- For a present `LIST`, `=` matches if any element equals the query value; `!=` matches if no element equals it. Query values must match the declared element type. Missing attributes retain the general missing-value semantics.
 - **R73:** A condition on an attribute in a nonexistent namespace produces an error. A condition on a nonexistent free attribute returns zero results.
 
 ## TRANSACTION and VALIDATION Rules (R74–R84)
@@ -105,7 +118,7 @@ rules and executes the transaction only if all rules are satisfied
 - **R77:** Deleting a link does not delete other equivalent links. Automatically merging two branches with the same Tag is forbidden. Merging two Tags when the substitution would create a cycle is also forbidden. A merge always requires an explicit choice.
 - **R78:** Each executed plan, whether confirmed in Desktop or submitted through the CLI, is executed as a single transaction (all-or-nothing).
 - **R79:** If any rule (R1–R84) is violated or an error occurs, no part of the plan is applied.
-- **R80:** The Desktop interface provides a preview of structural changes, showing their impact and conflicts, before confirmation. CLI commands proceed without a preview or confirmation, subject to the same validation and transaction checks.
+- **R80:** The Desktop interface provides a preview of structural changes, showing their impact and conflicts, before confirmation. CLI commands proceed without a preview or confirmation, subject to the same validation and transaction checks, except that reset asks for confirmation unless `--force` is supplied; see [Reset](../cli/CLI_COMMANDS.md#reset).
 - **R81:** A preview does not modify data and does not count as confirmation.
 - **R82:** For a Desktop preview, upon confirmation the TransactionManager rechecks references, constraints (R1–R84), and the state used for the preview. CLI operations check references and constraints before execution.
 - **R83:** If data has changed since a Desktop preview, confirmation is rejected.

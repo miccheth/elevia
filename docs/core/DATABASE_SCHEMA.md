@@ -40,7 +40,7 @@ Object
     ├── namespace      string      denormalized copy, nullable
     ├── key            string      not null
     ├── value          text        not null
-    ├── value_type     string      not null: TEXT | NUMBER | DATE | BOOLEAN | ENUM
+    ├── value_type     string      not null: TEXT | NUMBER | DATE | BOOLEAN | ENUM | LIST
     └── created_at     timestamp   not null
 
 
@@ -74,8 +74,9 @@ Attribute Registry
     ├── id             bigint      PK, auto increment, not null
     ├── namespace_id   bigint      FK → Attribute Namespace.id, nullable
     ├── key            string      not null
-    ├── value_type     string      not null: TEXT | NUMBER | DATE | BOOLEAN | ENUM
+    ├── value_type     string      not null: TEXT | NUMBER | DATE | BOOLEAN | ENUM | LIST
     ├── enum_value_type string     nullable: TEXT | NUMBER | DATE | BOOLEAN for ENUM
+    ├── list_element_type string   nullable: TEXT | NUMBER | DATE | BOOLEAN for LIST
     ├── allowed_values text        nullable, JSON array matching enum_value_type
     ├── description    text        nullable
     ├── created_at     timestamp   not null
@@ -87,6 +88,12 @@ value NULL. Explicitly setting NULL or unsetting a value removes its value row;
 the attribute definition and any namespace assignment remain. A stored row
 represents a non-NULL value. This does not make an unassigned namespace
 applicable to an Object.
+
+For `LIST`, `Object Attribute.value` stores a JSON array in element order.
+Empty arrays and repeated elements are permitted; elements must match the
+definition's `list_element_type` and cannot be NULL. `[]` is distinct from
+NULL, represented by the absence of a value row. Dates are JSON strings in
+`YYYY-MM-DD` format; text, numbers, and Booleans use their JSON types.
 
 ## Database Constraints (Schema Level)
 
@@ -122,18 +129,22 @@ applicable to an Object.
 - **NOT NULL:** all schema fields except `TAG.description`, `BRANCH.parent_id`,
   `ATTRIBUTE_NAMESPACE.description`, `ATTRIBUTE_DEFINITION.namespace_id`,
   `ATTRIBUTE_DEFINITION.enum_value_type`, `ATTRIBUTE_DEFINITION.allowed_values`,
-  `ATTRIBUTE_DEFINITION.description`, and
+  `ATTRIBUTE_DEFINITION.list_element_type`, `ATTRIBUTE_DEFINITION.description`, and
   `OBJECT_ATTRIBUTE.namespace`.
 
 - **ENUM:**
   - `OBJECT.object_type` (LOCAL_FILE; additional types are future extensions)
-  - `ATTRIBUTE_DEFINITION.value_type` (TEXT, NUMBER, DATE, BOOLEAN, ENUM)
+  - `ATTRIBUTE_DEFINITION.value_type` (TEXT, NUMBER, DATE, BOOLEAN, ENUM, LIST)
   - `ATTRIBUTE_DEFINITION.enum_value_type` (TEXT, NUMBER, DATE, BOOLEAN, or NULL)
-  - `OBJECT_ATTRIBUTE.value_type` (TEXT, NUMBER, DATE, BOOLEAN, ENUM)
+  - `ATTRIBUTE_DEFINITION.list_element_type` (TEXT, NUMBER, DATE, BOOLEAN, or NULL)
+  - `OBJECT_ATTRIBUTE.value_type` (TEXT, NUMBER, DATE, BOOLEAN, ENUM, LIST)
 
 - **Enum definitions:** `enum_value_type` and a non-empty `allowed_values`
   array are required for `ENUM` definitions and must be NULL for other types.
   All allowed values must match the declared primitive type.
+
+- **List definitions:** `list_element_type` is required for `LIST` and must
+  be NULL for other types. `ENUM` and `LIST` elements are not supported.
 
 - **Indexes:**
   - `BRANCH(parent_id)` for path reconstruction

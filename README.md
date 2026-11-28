@@ -41,6 +41,8 @@ Someone researching a potential cure for diabetes, for example, must compare num
 
 ## Core
 
+- [Core Design](docs/core/CORE.md): proposed architecture, boundaries, and structure for the initial core.
+- [Implementation Guide](docs/core/IMPLEMENTATION_GUIDE.md): suggested implementation order and verification for the initial Core and CLI.
 - [Core Architecture](docs/core/CORE_ARCHITECTURE.md): layers, services, and application entry points.
 - [Business Rules](docs/core/BUSINESS_RULES.md): rules governing the model and planned file imports.
 - [Database Schema](docs/core/DATABASE_SCHEMA.md): database entities, fields, and relationships.
@@ -73,6 +75,8 @@ The goal is to make resources easy to find through **deterministic searches** ba
 `Object` is an abstract base for resources. For now, Elevia creates objects only by importing files. Each object has a unique ID and a required name used as a label; different objects can have the same name. Assignments to branches allow an object to be found from different contexts **without creating copies**. An object can be assigned to multiple branches of the same tag or of different tags.
 
 Import registers a **reference to the original external file**, without copying, moving, or modifying it. Users continue working on that file. Elevia checks for changes while reading and does not use results from a read detected as inconsistent. Removing an object does not delete the file.
+
+Keeping files in their original location lets users continue managing them with their existing tools and avoids the need for Elevia to manage file storage. For example, users could keep photos in iCloud Photos rather than copying them into Elevia, provided the files are accessible to Elevia.
 
 ### Tag and Branch Structure
 
@@ -117,7 +121,7 @@ In the descriptive notation `namespace.key = value`:
 
 The **controlled vocabulary** contains the Tags available for organizing resources. Defining Tags before using them helps keep their names and meanings consistent over time.
 
-**Attributes** are organized through a metadata schema, which describes the available properties and the kinds of information they can contain. For example, a property may represent a year, a text, or a status; some properties can have multiple values or be limited to predefined choices.
+**Attributes** are organized through a metadata schema, which describes the available properties and the kinds of information they can contain. A `LIST` attribute holds multiple values of one primitive type; an `ENUM` attribute holds one value from predefined choices.
 
 **Namespaces** group properties by context. For example, `work.status` may describe the status of a work-related resource. The `work` namespace is independent of the `Work` Tag: the former organizes attributes, while the latter helps place and find resources.
 
@@ -213,6 +217,42 @@ Attribute filter                         ← independent of Tags and Branches
 ```
 
 
+# Cognitive Amplification
+
+Elevia explores how a person's abilities and experiences can interact with the specific information needed to address a problem. To describe this idea, the project uses two symbols:
+
+- **g:** the structure of a person's neural networks, shaped and changed through learning and life experience.
+- **s:** the specific information needed to address a problem, which the person may not possess and which Elevia aims to make available.
+
+The relationship **I = g × s** represents the process of working through a problem. Specific information acts as a multiplier: the person interprets it through their own knowledge and experience and uses it to address the problem. This relationship is a metaphor, not a mathematical formula.
+
+Elevia explores how to help people use **g** through different representations. As the saying “a picture is worth a thousand words” suggests, one form of information can make certain content easier to grasp. The project aims to explore the same principle through sounds, spatial arrangements, and other forms of interaction, to engage different cognitive abilities and recall relevant knowledge and experiences.
+
+For example, when exploring a medical problem, Elevia could provide specific information (**s**). The person could understand it and relate it to what they have learned and experienced (**g**), also using the representations offered by Elevia to examine the problem. Elevia does not replace a doctor's training or professional judgment.
+
+For example, when reading a linear text, a person works with verbal information. In a model of working memory, the phonological loop helps maintain this information while it is being processed. Adding a visual and spatial representation brings another form of information alongside the text: a diagram, for example, can show relationships between concepts while the text explains them. This also brings the visuospatial sketchpad into use, helping maintain visual and spatial information. In this way, two forms of representation are used rather than relying on the verbal form alone.
+
+## Reference Models
+
+Elevia can consider different models as starting points for exploring which cognitive abilities to support. These models describe human abilities from different perspectives and do not, on their own, demonstrate the effectiveness of the proposed approach.
+
+### Theory of Multiple Intelligences
+
+The theory of multiple intelligences, proposed by Howard Gardner in 1983, describes different human abilities: linguistic, logical-mathematical, spatial, bodily-kinesthetic, musical, interpersonal, intrapersonal, and naturalistic. The division into independent intelligences is debated.
+
+### Cognitive Abilities in the CHC Model
+
+The Cattell-Horn-Carroll (CHC) model describes different cognitive abilities. Those Elevia may consider include:
+
+- **Fluid reasoning (_Gf_):** reason, recognize patterns, and solve new problems, even without a learned solution.
+- **Crystallized knowledge (_Gc_):** use knowledge and verbal skills acquired through education, culture, and experience.
+- **Working memory (_Gwm_):** maintain and manipulate information briefly, for example during mental arithmetic.
+- **Processing speed (_Gs_):** perform simple cognitive tasks quickly and accurately, particularly when they require attention.
+- **Visual-spatial processing (_Gv_):** perceive, analyze, and mentally manipulate shapes and spatial relationships, for example when finding one's way on a map.
+- **Auditory processing (_Ga_):** analyze and distinguish characteristics of sounds, for example in spoken language or music.
+- **Long-term storage and retrieval (_Glr_):** learn information and retrieve it later, including through associations.
+
+
 # Advanced Phase
 
 The advanced phase of Elevia aims to realize the vision described at the beginning of this README.
@@ -261,6 +301,8 @@ The Insight Engine makes relevant content accessible and guides users through it
 
 Exploration is guided by **context masks**. Each mask expresses a topic, a purpose, or a constraint, such as a time period. Multiple masks can be active at once: together they generate the **Attention Beam**, which represents the user's current focus.
 
+As users combine context masks, they may notice a **conceptual centroid**: a common point that emerges from content or connections relevant to several masks at once. It is an indirect result of the exploration, not a focus imposed by the system. For example, a doctor exploring information through masks for several symptoms might notice a condition associated with their combination. This observation can be investigated further; it does not constitute a diagnosis.
+
 A query can create a context mask, which the user can refine alongside the others. An **exact search** can also return the requested matches without starting a broader exploration.
 
 Based on the Attention Beam, the **Relevance Field** temporarily changes the proximity and relevance of content. For example, when exploring Ferrari car production, `Maranello` may be close to production content. When exploring Ferrari fuel consumption, other content and paths may become more relevant.
@@ -270,3 +312,8 @@ Based on the Attention Beam, the **Relevance Field** temporarily changes the pro
 To prevent uncontrolled propagation, the user defines an **exploration budget** that limits its extent. Content reached through propagation remains distinguishable from content that directly satisfies deterministic criteria.
 
 Exploration temporarily changes the perspective on content **without automatically altering the permanent structure** of the archive.
+
+
+# Open Questions
+
+1. In the advanced phase, would it make sense to use an LLM to gradually build an ontology? Or would an ontology be too rigid to reflect human thought? Elevia needs flexibility and generality.

@@ -106,8 +106,8 @@ F. A few example find commands based on the proposed contexts.
 
 SCRIPT RULES
 - Use only commands documented in CLI_COMMANDS.md.
-- Create parent branches before their children. Do not assume
-  --create-tags creates intermediate branches.
+- `path add` creates missing intermediate branches in path order;
+  `--create-tags` also creates missing tag concepts.
 - Do not recreate branches already present in the attached lists.
 - Import each included path once with an explicit object name using --name.
   Treat the file path and object name as separate values.
