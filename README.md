@@ -23,6 +23,10 @@ At the same time, the amount of content available to us is growing faster than o
 
 Someone researching a potential cure for diabetes, for example, must compare numerous studies, understand the conditions under which their results were obtained, and identify any contradictions. Articles, notes, and data may be spread across different sources; retracing previous work each time takes time and can lead to important details being overlooked.
 
+## Superhumans, Not Superintelligence
+
+Human understanding draws on experience, imagination, emotions, and different ways of perceiving the world. LLMs can process and generate information, but they do not share this breadth of human experience. People often lack the tools to keep pace with what they can imagine: their ideas and ambitions may exceed the time, knowledge, or resources available to pursue them. AI can help bridge that gap by making information and capabilities more accessible. Elevia focuses on this opportunity: rather than seeking to create conscious AI, it aims to amplify human abilities so that people can pursue more of their own ideas, dreams, and goals.
+
 
 # Principles
 
@@ -39,19 +43,8 @@ Someone researching a potential cure for diabetes, for example, must compare num
 
 # Documentation
 
-## Core
-
-- [Core Design](docs/core/CORE.md): proposed architecture, boundaries, and structure for the initial core.
-- [Implementation Guide](docs/core/IMPLEMENTATION_GUIDE.md): suggested implementation order and verification for the initial Core and CLI.
-- [Core Architecture](docs/core/CORE_ARCHITECTURE.md): layers, services, and application entry points.
-- [Business Rules](docs/core/BUSINESS_RULES.md): rules governing the model and planned file imports.
-- [Database Schema](docs/core/DATABASE_SCHEMA.md): database entities, fields, and relationships.
-- [Query](docs/core/QUERY.md): syntax and behavior of read-only searches.
-
-## CLI
-
-- [CLI Commands](docs/cli/CLI_COMMANDS.md): commands for managing and searching resources.
-- [Migration Assistant](docs/cli/MIGRATION_LLM.md): use an LLM to propose a tag structure and generate commands for a folder of files.
+- [Core domain](docs/core/initial_phase/domain.md): proposed domain model, business rules, and open decisions for the initial phase.
+- [Core architecture](docs/core/initial_phase/architecture.md): proposed components, boundaries, and operational flows for the initial core.
 
 
 # Initial Phase
@@ -141,7 +134,7 @@ Maintenance features include:
 - **Undo and snapshots:** allow users to reverse operations or restore a saved structure after larger changes.
 - **Health dashboard:** display issues and suggested maintenance actions.
 
-The rules governing assignments, deletion, and transactions are described in the [Business Rules](docs/core/BUSINESS_RULES.md).
+The rules governing assignments, deletion, and transactions are described in the [Core Domain](docs/core/initial_phase/domain.md).
 
 ## Overview Diagram
 
